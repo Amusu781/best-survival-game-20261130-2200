@@ -1,18 +1,25 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Emberfall: Survive the Ashen Vale — the entry program for a make.fun best-survival-game entry.
+//
+// Emberfall is a complete original top-down 2D survival game that plays offline in a desktop
+// browser from plain static files: game/index.html and its ES modules under game/src, no library
+// and no network request. The Lantern-Keeper gathers wood, stone, berries and herbs by day,
+// crafts a campfire, torch, spear, stew and bandages, eats to hold hunger off, and survives five
+// nights — one realm per night (Ember Meadow, Pinewood, Ashen Hollow, Frost Ridge, Ember Peak),
+// nine dangers (shadow wolves, ember wisps, thorn brambles, the Night Warden, night cold, hunger,
+// rockfalls, spore brambles, ash storms) and three modes (Story, Endless, Practice) — while the
+// campfire's light holds the dark back.
+//
+// This program hands the game in. It copies game/ and screenshots/ from beside this file to
+// /output and writes /output/dossier.json, the summary the judge reads, with the vendored
+// make.fun library. screenshots/ holds four real renders of the game's own code, the first by
+// name the cover. After writing the dossier it reads it back and checks it parses and fits the
+// cap, then prints a one-line summary of the handoff.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +56,18 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// ---- verify the handoff: read the dossier back, check it parses and fits the cap, and summarise it ----
+{
+  const dossierPath = join(out, 'dossier.json');
+  const dossierBytes = readFileSync(dossierPath);
+  const dossier = JSON.parse(dossierBytes.toString('utf-8')) as { images?: unknown[]; text?: unknown };
+  if (typeof dossier.text !== 'string' || !Array.isArray(dossier.images)) throw new Error('dossier.json is missing its text or images — the judge would see an empty entry');
+  if (dossierBytes.length > DOSSIER_MAX_BYTES) throw new Error(`dossier.json is ${dossierBytes.length} bytes (max ${DOSSIER_MAX_BYTES})`);
+  const gameFiles = readdirSync(join(out, 'game'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
+  const shotNames = readdirSync(join(out, 'screenshots')).filter((n) => !n.startsWith('.'));
+  console.log(`Emberfall handed in: ${gameFiles} game files, ${shotNames.length} screenshots, dossier.json ${dossierBytes.length} bytes (${dossier.images?.length ?? 0} images in dossier).`);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
